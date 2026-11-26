@@ -406,8 +406,17 @@ async function ensureSearXNG(): Promise<void> {
   }
   console.error("[searxng-mcp] SearXNG not running, attempting to start...");
   try {
-    const { execSync } = await import("child_process");
-    execSync("docker compose -f /home/shreyas/DockerContainers/searxng/docker-compose.yml up -d", { timeout: 60000, stdio: "pipe" });
+    const { execFileSync } = await import("child_process");
+    const { fileURLToPath } = await import("node:url");
+    // Compose file: env override, else the docker-compose.yml shipped one level
+    // up from mcp-server/ (works on any OS; no hardcoded home path).
+    const composeFile =
+      process.env.SEARXNG_COMPOSE_FILE ||
+      fileURLToPath(new URL("../docker-compose.yml", import.meta.url));
+    execFileSync("docker", ["compose", "-f", composeFile, "up", "-d"], {
+      timeout: 120000,
+      stdio: "pipe",
+    });
     for (let i = 0; i < 30; i++) {
       await new Promise((r) => setTimeout(r, 2000));
       try {
